@@ -22,6 +22,66 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N]);
 char transpose_submit_desc[] = "Transpose submission";
 void transpose_submit(int M, int N, int A[N][M], int B[M][N])
 {
+    int i, j, ii, jj;
+    int a0, a1, a2, a3, a4, a5, a6, a7;
+
+    if (M == 32 && N == 32) {
+        for (i = 0; i < 32; i += 8) {
+            for (j = 0; j < 32; j += 8) {
+                for (ii = i; ii < i + 8; ii++) {
+                    a0 = A[ii][j];   a1 = A[ii][j+1];
+                    a2 = A[ii][j+2]; a3 = A[ii][j+3];
+                    a4 = A[ii][j+4]; a5 = A[ii][j+5];
+                    a6 = A[ii][j+6]; a7 = A[ii][j+7];
+                    B[j][ii]   = a0; B[j+1][ii] = a1;
+                    B[j+2][ii] = a2; B[j+3][ii] = a3;
+                    B[j+4][ii] = a4; B[j+5][ii] = a5;
+                    B[j+6][ii] = a6; B[j+7][ii] = a7;
+                }
+            }
+        }
+    } else if (M == 64 && N == 64) {
+        for (i = 0; i < 64; i += 8) {
+            for (j = 0; j < 64; j += 8) {
+                for (ii = i; ii < i + 4; ii++) {
+                    a0 = A[ii][j];   a1 = A[ii][j+1];
+                    a2 = A[ii][j+2]; a3 = A[ii][j+3];
+                    a4 = A[ii][j+4]; a5 = A[ii][j+5];
+                    a6 = A[ii][j+6]; a7 = A[ii][j+7];
+                    B[j][ii]   = a0; B[j+1][ii] = a1;
+                    B[j+2][ii] = a2; B[j+3][ii] = a3;
+                    B[j][ii+4]   = a4; B[j+1][ii+4] = a5;
+                    B[j+2][ii+4] = a6; B[j+3][ii+4] = a7;
+                }
+                for (jj = j; jj < j + 4; jj++) {
+                    a0 = A[i+4][jj]; a1 = A[i+5][jj];
+                    a2 = A[i+6][jj]; a3 = A[i+7][jj];
+                    a4 = B[jj][i+4]; a5 = B[jj][i+5];
+                    a6 = B[jj][i+6]; a7 = B[jj][i+7];
+                    B[jj][i+4] = a0; B[jj][i+5] = a1;
+                    B[jj][i+6] = a2; B[jj][i+7] = a3;
+                    B[jj+4][i]   = a4; B[jj+4][i+1] = a5;
+                    B[jj+4][i+2] = a6; B[jj+4][i+3] = a7;
+                }
+                for (ii = i + 4; ii < i + 8; ii++) {
+                    a4 = A[ii][j+4]; a5 = A[ii][j+5];
+                    a6 = A[ii][j+6]; a7 = A[ii][j+7];
+                    B[j+4][ii] = a4; B[j+5][ii] = a5;
+                    B[j+6][ii] = a6; B[j+7][ii] = a7;
+                }
+            }
+        }
+    } else {
+        for (i = 0; i < N; i += 16) {
+            for (j = 0; j < M; j += 16) {
+                for (ii = i; ii < i + 16 && ii < N; ii++) {
+                    for (jj = j; jj < j + 16 && jj < M; jj++) {
+                        B[jj][ii] = A[ii][jj];
+                    }
+                }
+            }
+        }
+    }
 }
 
 /*
